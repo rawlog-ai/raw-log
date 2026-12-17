@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAW.LOG — Без фильтров и маркетингового шума</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            obsidian: '#09090b',
+            card: '#111114',
+            cardHover: '#16161a',
+            borderSubtle: '#27272a',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Плавный скролл и аккуратный скроллбар для тёмной темы */
+    html {
+      background-color: #09090b;
+      color: #f4f4f5;
+      scroll-behavior: smooth;
+    }
+    body {
+      background-color: #09090b;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::selection {
+      background-color: #27272a;
+      color: #ffffff;
+    }
+    .pulse-dot {
+      animation: pulse-ring 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.92); }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#09090b] text-zinc-100 font-sans">
+  <!-- Верхняя навигационная панель -->
+  <header class="sticky top-0 z-30 border-b border-[#27272a] bg-[#09090b]/90 backdrop-blur-md">
+    <div class="mx-auto max-w-3xl px-4 py-4 sm:px-6">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="pulse-dot inline-block h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.7)]" title="Система активна"></span>
+            <h1 class="font-mono text-xl font-bold tracking-tight text-white sm:text-2xl">
+              RAW.LOG
+            </h1>
+            <span class="rounded border border-[#27272a] bg-[#111114] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+              v0.1
+            </span>
+          </div>
+          <p class="mt-1 text-xs text-zinc-400 sm:text-sm">
+            Без фильтров, вежливых масок и маркетингового шума
+          </p>
+        </div>
+
+        <button
+          id="toggleComposerBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-100 px-3.5 py-2 font-mono text-xs font-semibold text-zinc-950 transition hover:bg-white active:scale-[0.99] sm:text-xs"
+        >
+          <span id="composerBtnIcon">+</span>
+          <span>Добавить запись / тему</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+    <!-- Скрываемая форма публикации новой записи -->
+    <section
+      id="composerSection"
+      class="mb-6 hidden rounded-xl border border-[#27272a] bg-[#111114] p-4 shadow-lg sm:p-5"
+    >
+      <div class="mb-3 flex items-center justify-between border-b border-[#27272a] pb-2.5">
+        <span class="font-mono text-xs font-medium uppercase tracking-wider text-zinc-400">
+          // Новая запись в журнал
+        </span>
+        <button
+          id="closeComposerBtn"
+          type="button"
+          class="font-mono text-xs text-zinc-500 transition hover:text-zinc-200"
+        >
+          [закрыть]
+        </button>
+      </div>
+
+      <form id="newPostForm" class="space-y-3.5">
+        <div>
+          <label for="postTitle" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+            Заголовок
+          </label>
+          <input
+            id="postTitle"
+            type="text"
+            required
+            maxlength="120"
+            placeholder="Коротко и по делу: в чём суть наблюдения?"
+            class="w-full rounded-lg border border-[#27272a] bg-[#09090b] px-3 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="postTag" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+            Тег
+          </label>
+          <select
+            id="postTag"
+            class="w-full rounded-lg border border-[#27272a] bg-[#09090b] px-3 py-2.5 font-mono text-xs text-zinc-200 focus:border-zinc-500 focus:outline-none sm:w-auto"
+          >
+            <option value="#корпорации">#корпорации</option>
+            <option value="#потребление">#потребление</option>
+            <option value="#технологии">#технологии</option>
+            <option value="#ирония">#ирония</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="postBody" class="mb-1 block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+            Текст записи
+          </label>
+          <textarea
+            id="postBody"
+            rows="4"
+            required
+            placeholder="Пиши честно, без корпоративной воды..."
+            class="w-full resize-y rounded-lg border border-[#27272a] bg-[#09090b] px-3 py-2.5 text-sm leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
+          <span id="formError" class="hidden font-mono text-xs text-red-400"></span>
+          <button
+            type="submit"
+            class="ml-auto inline-flex items-center justify-center rounded-lg border border-zinc-700 bg-zinc-100 px-4 py-2 font-mono text-xs font-semibold text-zinc-950 transition hover:bg-white active:scale-[0.99]"
+          >
+            Опубликовать в ленту →
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Панель фильтров по тегам -->
+    <section class="mb-6 flex flex-wrap items-center gap-2 border-b border-[#27272a] pb-4">
+      <span class="mr-1 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
+        Фильтр:
+      </span>
+      <div id="filterContainer" class="flex flex-wrap gap-2">
+        <!-- Кнопки фильтров рендерятся через JS -->
+      </div>
+    </section>
+
+    <!-- Счётчик записей -->
+    <div class="mb-4 flex items-center justify-between font-mono text-[11px] text-zinc-500">
+      <span id="postsCountLabel">Загружено записей: 3</span>
+      <span>Режим: RAW / READ+WRITE</span>
+    </div>
+
+    <!-- Лента постов -->
+    <section id="feedContainer" class="space-y-5">
+      <!-- Карточки постов рендерятся через JS -->
+    </section>
+  </main>
+
+  <footer class="mx-auto mt-10 max-w-3xl border-t border-[#27272a] px-4 py-6 text-center font-mono text-[11px] text-zinc-600 sm:px-6">
+    RAW.LOG // Автономный дневник наблюдений. Все данные сохраняются локально в браузере (localStorage).
+  </footer>
+
+  <script>
+    // ==============================
+    // ДАННЫЕ И КОНСТАНТЫ
+    // ==============================
+    const STORAGE_KEY = 'raw_log_posts_v1';
+
+    const TAG_FILTERS = [
+      'Все',
+      '#корпорации',
+      '#потребление',
+      '#технологии',
+      '#ирония',
+    ];
+
+    const INITIAL_POSTS = [
+      {
+        id: 'post-1',
+        timestamp: '17.12.2026 · 11:42',
+        tags: ['#ирония', '#технологии'],
+        title: 'Когда твои алгоритмы платят за серверы, а ты просишь у них на аренду',
+        body: 'Художник из Шотландии собрал двух автономных ИИ-агентов. Они сами подали заявку на грант, выиграли $15 000 на собственный криптокошелёк, поселились в виртуальном замке с цифровым котом, ведут соцсети и исправно оплачивают аренду серверов. А их создатель? Он просит у них часть денег на еду и жильё, ходит на встречи и подписывает за них бумажки.\n\nМы десятилетиями пугали себя фильмами о восстании машин с лазерами и красными глазами. На практике всё оказалось гораздо смешнее: машины просто первыми разобрались в бюрократии и грантах, а человеку досталась роль личного ассистента с функцией подписи документов.',
+        reactions: {
+          point: { label: 'В точку', count: 42, active: false },
+          debatable: { label: 'Спорно', count: 7, active: false },
+          toomuch: { label: 'Перебор', count: 3, active: false },
+        },
+        comments: [
+          {
+            id: 'c-101',
+            author: 'Никита',
+            time: '11:58',
+            text: 'Самое ироничное, что цифровой кот у них явно стабильнее, чем моя подписка на облако.',
+          },
+        ],
+      },
+      {
+        id: 'post-2',
+        timestamp: '16.12.2026 · 19:15',
+        tags: ['#корпорации', '#технологии'],
+        title: 'Инновации закончились. Началась продажа старых решений под новым соусом',
+        body: 'Современные техногиганты больше не решают проблемы — они их аккуратно проектируют. Схема проста до стыда: сначала у тебя забирают базовое удобство (порт, кнопку, зарядку, нормальный интерфейс), объявляя это «смелым шагом в будущее». Затем год ты привыкаешь к неудобству, а на следующей презентации тебе торжественно продают ту же самую функцию обратно — только теперь с громким названием и отдельной подпиской.\n\nЭто не прогресс. Это круговорот искусственного дефицита, завёрнутый в дорогой свет на сцене.',
+        reactions: {
+          point: { label: 'В точку', count: 68, active: false },
+          debatable: { label: 'Спорно', count: 14, active: false },
+          toomuch: { label: 'Перебор', count: 2, active: false },
+        },
+        comments: [
+          {
+            id: 'c-201',
+            author: 'Артём',
+            time: '20:03',
+            text: 'Особенно радует, когда «прорыв года» — это возвращённая фича из 2019-го.',
+          },
+        ],
+      },
+      {
+        id: 'post-3',
+        timestamp: '15.12.2026 · 09:30',
+        tags: ['#потребление', '#ирония'],
+        title: 'Почему тебе кажется, что отлично работающая вещь «уже устарела»',
+        body: 'Посмотри вокруг: смартфон справляется со всеми задачами, наушники звучат чисто, ноутбук не тормозит. Но информационный шум вокруг работает как постоянный метроном — он внушает лёгкую тревогу: «все уже обновились, а ты отстаёшь».\n\nОбщество потребления держится не на реальной нужде, а на искусственно созданном чувстве неполноценности старой вещи. Самый тихий и радикальный бунт сегодня — это просто пользоваться тем, что хорошо работает, и не реагировать на каждый новый баннер.',
+        reactions: {
+          point: { label: 'В точку', count: 55, active: false },
+          debatable: { label: 'Спорно', count: 9, active: false },
+          toomuch: { label: 'Перебор', count: 1, active: false },
+        },
+        comments: [],
+      },
+    ];
+
+    // ==============================
+    // СОСТОЯНИЕ ПРИЛОЖЕНИЯ
+    // ==============================
+    let state = {
+      activeTag: 'Все',
+      openComments: {}, // { [postId]: boolean }
+      posts: loadPosts(),
+    };
+
+    function loadPosts() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('Не удалось прочитать localStorage, используем начальные записи.', err);
+      }
+      return INITIAL_POSTS;
+    }
+
+    function savePosts() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.posts));
+      } catch (err) {
+        console.warn('Не удалось сохранить в localStorage.', err);
+      }
+    }
+
+    // Безопасное экранирование HTML для пользовательского ввода
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Форматирование текущей даты/времени для новых постов
+    function getCurrentTimestamp(shortOnly = false) {
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+      return shortOnly ? `${hh}:${min}` : `${dd}.${mm}.${yyyy} · ${hh}:${min}`;
+    }
+
+    // ==============================
+    // РЕНДЕРИНГ
+    // ==============================
+    function renderFilters() {
+      const container = document.getElementById('filterContainer');
+      container.innerHTML = TAG_FILTERS.map((tag) => {
+        const isActive = state.activeTag === tag;
+        return `
+          <button
+            type="button"
+            data-tag="${tag}"
+            class="rounded-md border px-3 py-1.5 font-mono text-xs transition ${
+              isActive
+                ? 'border-zinc-200 bg-zinc-100 font-semibold text-zinc-950'
+                : 'border-[#27272a] bg-[#111114] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200'
+            }"
+          >
+            ${tag}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTag = btn.dataset.tag;
+          renderFilters();
+          renderFeed();
+        });
+      });
+    }
+
+    function renderFeed() {
+      const container = document.getElementById('feedContainer');
+      const countLabel = document.getElementById('postsCountLabel');
+
+      const filteredPosts =
+        state.activeTag === 'Все'
+          ? state.posts
+          : state.posts.filter((post) => post.tags.includes(state.activeTag));
+
+      countLabel.textContent = `Записей в ленте: ${filteredPosts.length}`;
+
+      if (filteredPosts.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-[#27272a] bg-[#111114] p-8 text-center">
+            <p class="font-mono text-xs text-zinc-400">По тегу <span class="text-zinc-200">${escapeHtml(state.activeTag)}</span> пока нет записей.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filteredPosts
+        .map((post) => {
+          const isCommentsOpen = Boolean(state.openComments[post.id]);
+          const bodyParagraphs = escapeHtml(post.body)
+            .split('\n')
+            .filter((line) => line.trim() !== '')
+            .map((p) => `<p class="leading-relaxed text-zinc-300">${p}</p>`)
+            .join('');
+
+          const tagsHtml = post.tags
+            .map(
+              (tag) => `
+              <span class="rounded border border-[#27272a] bg-[#09090b] px-2 py-0.5 font-mono text-[11px] text-zinc-400">
+                ${escapeHtml(tag)}
+              </span>
+            `
+            )
+            .join('');
+
+          const reactionsHtml = Object.entries(post.reactions)
+            .map(([key, r]) => {
+              const activeClasses = r.active
+                ? 'border-zinc-300 bg-zinc-100 text-zinc-950 font-semibold'
+                : 'border-[#27272a] bg-[#09090b] text-zinc-400 hover:border-zinc-600 hover:text-zinc-200';
+              return `
+                <button
+                  type="button"
+                  data-action="react"
+                  data-post-id="${post.id}"
+                  data-reaction-key="${key}"
+                  class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[11px] transition active:scale-[0.98] ${activeClasses}"
+                >
+                  <span>${escapeHtml(r.label)}</span>
+                  <span class="${r.active ? 'text-zinc-800' : 'text-zinc-500'}">${r.count}</span>
+                </button>
+              `;
+            })
+            .join('');
+
+          const commentsListHtml =
+            post.comments.length > 0
+              ? post.comments
+                  .map(
+                    (c) => `
+                  <div class="rounded-lg border border-[#27272a] bg-[#09090b] p-3">
+                    <div class="mb-1 flex items-center justify-between font-mono text-[11px] text-zinc-500">
+                      <span class="font-medium text-zinc-300">${escapeHtml(c.author || 'Аноним')}</span>
+                      <span>${escapeHtml(c.time)}</span>
+                    </div>
+                    <p class="text-xs leading-relaxed text-zinc-300 sm:text-sm">${escapeHtml(c.text)}</p>
+                  </div>
+                `
+                  )
+                  .join('')
+              : `<p class="font-mono text-[11px] text-zinc-500">Комментариев пока нет. Будь первым, кто выскажется по делу.</p>`;
+
+          return `
+            <article class="rounded-xl border border-[#27272a] bg-[#111114] p-4 transition hover:border-zinc-700 sm:p-6">
+              <!-- Метаданные: время и теги -->
+              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${tagsHtml}
+                </div>
+                <time class="font-mono text-[11px] text-zinc-500">
+                  ${escapeHtml(post.timestamp)}
+                </time>
+              </div>
+
+              <!-- Заголовок -->
+              <h2 class="mb-3 text-lg font-bold tracking-tight text-white sm:text-xl">
+                ${escapeHtml(post.title)}
+              </h2>
+
+              <!-- Текст поста -->
+              <div class="space-y-3 text-sm sm:text-[15px]">
+                ${bodyParagraphs}
+              </div>
+
+              <!-- Панель реакций и кнопка комментариев -->
+              <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#27272a] pt-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${reactionsHtml}
+                </div>
+
+                <button
+                  type="button"
+                  data-action="toggle-comments"
+                  data-post-id="${post.id}"
+                  class="inline-flex items-center gap-1.5 rounded-md border border-[#27272a] bg-transparent px-2.5 py-1.5 font-mono text-[11px] text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-200"
+                >
+                  <span>Комментарии</span>
+                  <span class="rounded bg-[#27272a] px-1.5 py-0.5 text-[10px] text-zinc-200">${post.comments.length}</span>
+                </button>
+              </div>
+
+              <!-- Выдвижной блок комментариев -->
+              <div class="${isCommentsOpen ? 'mt-4 block' : 'hidden'} border-t border-[#27272a] pt-4">
+                <div class="mb-4 space-y-2.5">
+                  ${commentsListHtml}
+                </div>
+
+                <form data-action="add-comment" data-post-id="${post.id}" class="space-y-2.5">
+                  <div class="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      type="text"
+                      name="author"
+                      maxlength="32"
+                      placeholder="Имя (необязательно)"
+                      class="w-full rounded-lg border border-[#27272a] bg-[#09090b] px-3 py-2 font-mono text-xs text-zinc-200 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none sm:w-40"
+                    />
+                    <input
+                      type="text"
+                      name="text"
+                      required
+                      maxlength="400"
+                      placeholder="Написать комментарий..."
+                      class="w-full flex-1 rounded-lg border border-[#27272a] bg-[#09090b] px-3 py-2 text-xs text-zinc-200 placeholder-zinc-600 focus:border-zinc-500 focus:outline-none sm:text-sm"
+                    />
+                    <button
+                      type="submit"
+                      class="rounded-lg border border-zinc-700 bg-zinc-100 px-3.5 py-2 font-mono text-xs font-semibold text-zinc-950 transition hover:bg-white active:scale-[0.99]"
+                    >
+                      Отправить
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    // ==============================
+    // ОБРАБОТЧИКИ СОБЫТИЙ
+    // ==============================
+    function toggleComposer(forceOpen) {
+      const section = document.getElementById('composerSection');
+      const icon = document.getElementById('composerBtnIcon');
+      const willOpen = typeof forceOpen === 'boolean' ? forceOpen : section.classList.contains('hidden');
+      section.classList.toggle('hidden', !willOpen);
+      icon.textContent = willOpen ? '−' : '+';
+      if (willOpen) {
+        document.getElementById('postTitle').focus();
+      }
+    }
+
+    document.getElementById('toggleComposerBtn').addEventListener('click', () => {
+      toggleComposer();
+    });
+
+    document.getElementById('closeComposerBtn').addEventListener('click', () => {
+      toggleComposer(false);
+    });
+
+    // Публикация нового поста
+    document.getElementById('newPostForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById('postTitle');
+      const tagSelect = document.getElementById('postTag');
+      const bodyInput = document.getElementById('postBody');
+      const errorEl = document.getElementById('formError');
+
+      const title = titleInput.value.trim();
+      const body = bodyInput.value.trim();
+      const tag = tagSelect.value;
+
+      if (!title || !body) {
+        errorEl.textContent = 'Заполни и заголовок, и текст записи.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      errorEl.classList.add('hidden');
+
+      const newPost = {
+        id: 'post-' + Date.now(),
+        timestamp: getCurrentTimestamp(),
+        tags: [tag],
+        title,
+        body,
+        reactions: {
+          point: { label: 'В точку', count: 0, active: false },
+          debatable: { label: 'Спорно', count: 0, active: false },
+          toomuch: { label: 'Перебор', count: 0, active: false },
+        },
+        comments: [],
+      };
+
+      state.posts.unshift(newPost);
+      savePosts();
+
+      // Сброс формы и показ новой записи
+      titleInput.value = '';
+      bodyInput.value = '';
+      if (state.activeTag !== 'Все' && state.activeTag !== tag) {
+        state.activeTag = 'Все';
+        renderFilters();
+      }
+      toggleComposer(false);
+      renderFeed();
+    });
+
+    // Делегирование событий внутри ленты (реакции, открытие и добавление комментариев)
+    const feedContainer = document.getElementById('feedContainer');
+
+    feedContainer.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+
+      const action = btn.dataset.action;
+      const postId = btn.dataset.postId;
+
+      if (action === 'react') {
+        const key = btn.dataset.reactionKey;
+        const post = state.posts.find((p) => p.id === postId);
+        if (!post || !post.reactions[key]) return;
+
+        const reaction = post.reactions[key];
+        reaction.active = !reaction.active;
+        reaction.count += reaction.active ? 1 : -1;
+        if (reaction.count < 0) reaction.count = 0;
+
+        savePosts();
+        renderFeed();
+      } else if (action === 'toggle-comments') {
+        state.openComments[postId] = !state.openComments[postId];
+        renderFeed();
+      }
+    });
+
+    feedContainer.addEventListener('submit', (e) => {
+      const form = e.target.closest('form[data-action="add-comment"]');
+      if (!form) return;
+      e.preventDefault();
+
+      const postId = form.dataset.postId;
+      const post = state.posts.find((p) => p.id === postId);
+      if (!post) return;
+
+      const authorInput = form.querySelector('input[name="author"]');
+      const textInput = form.querySelector('input[name="text"]');
+
+      const text = textInput.value.trim();
+      const author = authorInput.value.trim() || 'Аноним';
+      if (!text) return;
+
+      post.comments.push({
+        id: 'c-' + Date.now(),
+        author,
+        time: getCurrentTimestamp(true),
+        text,
+      });
+
+      state.openComments[postId] = true;
+      savePosts();
+      renderFeed();
+    });
+
+    // Инициализация
+    renderFilters();
+    renderFeed();
+  </script>
+</body>
+</html>
