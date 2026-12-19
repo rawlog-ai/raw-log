@@ -118,7 +118,7 @@ def generate_post(news_title, news_link):
     def main():    
         if result is None:
         raise last_error
-    if not API_KEY:
+        if not API_KEY:
         raise ValueError("GEMINI_API_KEY не найден в окружении!")
     
     posts = load_posts()
