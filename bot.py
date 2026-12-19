@@ -79,7 +79,7 @@ def generate_post(news_title, news_link):
     
    
    
-     models = [
+    models = [
         "gemini-4-hydrogen",
         "gemini-helium",
         "gemini-3.8-flash",
