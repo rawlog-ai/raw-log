@@ -115,7 +115,8 @@ def generate_post(news_title, news_link):
             break
     text = result["candidates"][0]["content"]["parts"][0]["text"]
     return json.loads(text)
-    def main():    if result is None:
+    def main():    
+        if result is None:
         raise last_error
     if not API_KEY:
         raise ValueError("GEMINI_API_KEY не найден в окружении!")
