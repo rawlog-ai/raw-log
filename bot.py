@@ -65,7 +65,7 @@ def load_posts():
     return []
 
 def generate_post(news_title, news_link):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key={API_KEY}"
     prompt = f"Вот свежая новость:\nЗаголовок: {news_title}\nСсылка: {news_link}\n\nНапиши пост для RAW.LOG на русском языке."
     
     payload = {
