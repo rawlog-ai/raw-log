@@ -65,7 +65,7 @@ def load_posts():
     return []
 
 def generate_post(news_title, news_link):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key={API_KEY}"
+    
     prompt = f"Вот свежая новость:\nЗаголовок: {news_title}\nСсылка: {news_link}\n\nНапиши пост для RAW.LOG на русском языке."
     
     payload = {
@@ -77,19 +77,45 @@ def generate_post(news_title, news_link):
         }
     }
     
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        result = json.loads(resp.read().decode("utf-8"))
-    
-    text = result["candidates"][0]["content"]["parts"][0]["text"]
-    return json.loads(text)
+   
+   
+     models = [
+        "gemini-4-hydrogen",
+        "gemini-helium",
+        "gemini-3.8-flash",
+    ]
 
-def main():
+    result = None
+    last_error = None
+
+    for model_name in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={API_KEY}"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        for attempt in range(2):
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    result = json.loads(resp.read().decode("utf-8"))
+                print(f"Успешно сгенерировано моделью: {model_name}")
+                break
+            except urllib.error.HTTPError as e:
+                last_error = e
+                if e.code in (404, 429, 503):
+                    print(f"Модель {model_name} вернула {e.code}, пробую дальше...")
+                    if e.code in (429, 503) and attempt == 0:
+                        time.sleep(5)
+                        continue
+                    break
+                raise
+        if result is not None:
+            break
+
+    if result is None:
+        raise last_error
     if not API_KEY:
         raise ValueError("GEMINI_API_KEY не найден в окружении!")
     
