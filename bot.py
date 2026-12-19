@@ -43,10 +43,10 @@ def fetch_latest_news():
             for item in items[:5]:
                 title_el = item.find("title")
                 if title_el is None:
-                    title_el = item.find("{[http://www.w3.org/2005/Atom](http://www.w3.org/2005/Atom)}title")
+                   title_el = item.find("{http://www.w3.org/2005/Atom}title")
                 link_el = item.find("link")
                 if link_el is None:
-                    link_el = item.find("{[http://www.w3.org/2005/Atom](http://www.w3.org/2005/Atom)}link")
+                  link_el = item.find("{http://www.w3.org/2005/Atom}link")
                 
                 title = title_el.text.strip() if title_el is not None and title_el.text else ""
                 link = ""
@@ -65,7 +65,7 @@ def load_posts():
     return []
 
 def generate_post(news_title, news_link):
-    url = f"[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=){API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
     prompt = f"Вот свежая новость:\nЗаголовок: {news_title}\nСсылка: {news_link}\n\nНапиши пост для RAW.LOG на русском языке."
     
     payload = {
